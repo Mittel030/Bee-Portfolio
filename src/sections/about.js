@@ -6,19 +6,19 @@ gsap.registerPlugin(ScrollTrigger)
 const JARS_DATA = {
   background: {
     title: 'Background',
-    body: 'Born and raised in [City]. I grew up tinkering with computers and fell in love with creating things that live on screens.',
+    body: 'Born and raised in the Netherlands. I grew up tinkering with computers and fell in love with building things that live on screens — from games to websites to bots.',
   },
   intro: {
-    title: 'Hello, I\'m [Name]',
-    body: 'I\'m a designer and developer passionate about crafting experiences that feel as natural as honey dripping from a comb — smooth, golden, and just the right amount of sweet.',
+    title: "Hello, I'm Mitchell",
+    body: "I'm a developer with a passion for crafting experiences that feel alive — smooth animations, clever code, and just enough creativity to make people smile.",
   },
   interests: {
     title: 'Interests',
-    body: 'Creative coding, generative art, hiking, specialty coffee, and the occasional bad pun about bees.',
+    body: 'Creative coding, 3D web experiences, building trading bots, gaming, and finding ways to make code feel like art.',
   },
   studies: {
     title: 'Studies',
-    body: 'Studying [Degree] at [University]. Minoring in [Subject]. Graduating [Year].',
+    body: 'Studying Software Development at Grafisch Lyceum Utrecht (GLU). Building everything from back-ends to creative front-ends.',
   },
   funfact: {
     title: 'Fun Fact',

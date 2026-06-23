@@ -44,7 +44,7 @@ function buildFlowerField() {
   field.appendChild(ground)
 
   SKILLS.forEach((skill, i) => {
-    const x      = ((i + 0.5) / total) * 100   // % from left
+    const x      = 3 + ((i + 0.5) / total) * 94  // % from left, 3-97% range avoids edge clip
     const stemH  = 90 + skill.level * 200       // 90–290 px stem
     const petalR = 14 + skill.level * 20        // 14–34 px petal radius
     const delay  = i * 0.08

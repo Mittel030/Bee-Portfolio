@@ -30,14 +30,14 @@ function animateSectionIn(hScrollTween) {
   })
 }
 
-// ── Sticky header appears once scrolled into contact section ─────────────────
+// ── Sticky header appears once the user scrolls past the hero ────────────────
 function headerVisibility(hScrollTween) {
   const header = document.getElementById('site-header')
 
   ScrollTrigger.create({
-    trigger: '#contact',
+    trigger: '#projects',
     containerAnimation: hScrollTween,
-    start: 'left 80%',
+    start: 'left 90%',
     onEnter()     { header.classList.add('visible') },
     onLeaveBack() { header.classList.remove('visible') },
   })

@@ -10,8 +10,8 @@ const PATH_POINTS = [
   new THREE.Vector3(-1.0, -0.3,  0.2),  // weave down
   new THREE.Vector3(-0.3,  0.5,  0.4),  // weave up
   new THREE.Vector3( 0.2, -0.1,  0.0),  // centre
-  new THREE.Vector3( 0.9,  0.6,  0.3),  // weave up
-  new THREE.Vector3( 1.6, -0.2,  0.2),  // weave down
+  new THREE.Vector3( 0.9,  1.4,  0.3),  // rise above About title
+  new THREE.Vector3( 1.6,  1.8,  0.2),  // fly high over About section content
   new THREE.Vector3( 2.2,  0.2,  0.1),  // approach landing
   new THREE.Vector3( 2.5,  0.0,  0.0),  // Contact — far right
 ]
@@ -35,6 +35,7 @@ let   scrollDir   = 1                  // +1 forward, -1 backward
 
 export function tickBee(delta) {
   if (!beeMesh) return
+  if (liftOffT < 1) liftOffT = Math.min(1, liftOffT + delta / 0.35)
   if (mixer) {
     mixer.update(delta ?? 0.016)
   } else {
@@ -85,6 +86,17 @@ export async function initBee() {
     scene.add(beeMesh)
   }
   placeBeeOnPath(0)
+
+  // Apply correct scale for current viewport
+  const s = getMeshScale()
+  beeMesh.scale.setScalar(s)
+
+  window.addEventListener('resize', () => {
+    if (beeMesh && !hasLanded) {
+      const rs = getMeshScale()
+      beeMesh.scale.setScalar(rs)
+    }
+  })
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -336,17 +348,30 @@ function screenToWorld(el, zPlane = 0) {
 }
 
 // ── Scroll path ───────────────────────────────────────────────────────────────
+function getMeshScale() {
+  return window.innerWidth < 768 ? 0.45 : 1
+}
+
 function placeBeeOnPath(progress) {
-  if (!beeMesh || hasLanded) return   // don't override landing position
+  if (!beeMesh || hasLanded) return
   const pt  = curve.getPoint(progress)
   const tan = curve.getTangent(progress)
 
-  beeMesh.position.copy(pt)
+  // Clamp X to keep bee on-screen at any aspect ratio (mobile safe)
+  const xFactor = Math.min(1, (window.innerWidth / window.innerHeight * 3.73) / 3.5)
+  pt.x *= xFactor
+
+  if (liftOffT < 1 && liftOffStartPos) {
+    const ease = 1 - (1 - liftOffT) ** 2
+    beeMesh.position.lerpVectors(liftOffStartPos, pt, ease)
+  } else {
+    beeMesh.position.copy(pt)
+  }
 
   beeMesh.rotation.set(
     tan.y *  0.40,
-    -Math.PI / 2 + flipOffset.y,  // -π/2 = face right; +π flips to face left
-    tan.y * -0.30 + flipOffset.z, // normal bank + loop-the-loop offset
+    -Math.PI / 2 + flipOffset.y,
+    tan.y * -0.30 + flipOffset.z,
   )
 }
 
@@ -379,6 +404,11 @@ export function setBeeScrollProgress(progress) {
     if (beeMesh) {
       gsap.killTweensOf(beeMesh.position)
       gsap.killTweensOf(beeMesh.rotation)
+      gsap.killTweensOf(beeMesh.scale)
+      liftOffStartPos = beeMesh.position.clone()
+      liftOffT = 0
+      const s = getMeshScale()
+      gsap.to(beeMesh.scale, { x: s, y: s, z: s, duration: 0.4, ease: 'power2.out' })
     }
   }
 
@@ -394,22 +424,21 @@ export function setBeeScrollProgress(progress) {
   if (p > 0.96) landBee()
 }
 
-let hasLanded    = false
-let landingRetry = null   // gsap.delayedCall handle for pending retry
+let hasLanded      = false
+let landingRetry   = null
+let liftOffT       = 1          // 0 = just lifted, 1 = fully on path
+let liftOffStartPos = null      // world position when liftoff began
 
 function landBee() {
   if (hasLanded || !beeMesh) return
 
-  // Land on the name input box; fall back to the whole contact section
-  const target = document.querySelector('#cf-name')
+  // Land on the dedicated bee landing pad; fall back to the contact section
+  const target = document.querySelector('#bee-landing')
                ?? document.querySelector('#contact')
   if (!target) return
 
-  const wp = screenToWorld(target, 0)   // world position of button's top edge
+  const wp = screenToWorld(target, 0)
 
-  // With scrub:1 the CSS transform lags up to 1 s behind scroll progress.
-  // onUpdate stops firing once the user stops scrolling, so we can't rely on
-  // setBeeScrollProgress retrying — schedule our own GSAP tick instead.
   if (Math.abs(wp.x) > 3.5 || Math.abs(wp.y) > 3.0) {
     if (!landingRetry) landingRetry = gsap.delayedCall(0.05, () => {
       landingRetry = null
@@ -421,35 +450,32 @@ function landBee() {
   hasLanded    = true
   landingRetry = null
 
-  // Kill any still-running tweens from a previous landing to prevent stacking
   gsap.killTweensOf(beeMesh.position)
   gsap.killTweensOf(beeMesh.rotation)
+  gsap.killTweensOf(beeMesh.scale)
 
-  // 1. Swoop in above the button
+  // 1. Swoop in above the landing pad
   gsap.to(beeMesh.position, {
-    x: wp.x,
-    y: wp.y + 0.35,
-    z: wp.z,
-    duration: 1.0,
-    ease: 'power2.inOut',
+    x: wp.x, y: wp.y + 0.35, z: wp.z,
+    duration: 1.0, ease: 'power2.inOut',
   })
 
-  // 2. Settle down onto the button with a bounce
+  // 2. Settle down with a bounce
   gsap.to(beeMesh.position, {
-    y: wp.y + 0.06,
-    duration: 0.55,
-    delay: 0.95,
-    ease: 'bounce.out',
+    y: wp.y - 0.1,
+    duration: 0.55, delay: 0.95, ease: 'bounce.out',
   })
 
-  // 3. Rotate to face the camera, nose slightly down (resting pose)
+  // 3. Face the camera, slight resting tilt
   gsap.to(beeMesh.rotation, {
-    x:  0.22,   // nose down
-    y:  0,      // face camera (inner model rotation.y=π makes y=0 → faces +Z)
-    z:  0.10,   // casual tilt
-    duration: 0.7,
-    delay: 0.5,
-    ease: 'power2.out',
+    x: 0.22, y: 0, z: 0.10,
+    duration: 0.7, delay: 0.5, ease: 'power2.out',
+  })
+
+  // 4. Scale down to a cute small size
+  gsap.to(beeMesh.scale, {
+    x: 0.5, y: 0.5, z: 0.5,
+    duration: 0.8, ease: 'power2.out',
   })
 }
 
