@@ -1,0 +1,228 @@
+@import "tailwindcss";
+
+@theme {
+  --color-honey: #f59e0b;
+  --color-honey-light: #fcd34d;
+  --color-honey-dark: #b45309;
+  --color-pollen: #fef08a;
+  --color-comb: #d97706;
+  --color-leaf: #16a34a;
+  --color-leaf-light: #4ade80;
+  --color-sky-warm: #fef9c3;
+  --color-bark: #92400e;
+  --color-cream: #fffbeb;
+
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+
+  --radius-hex: 12px;
+}
+
+/* ── Global ── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: auto;
+  background: #fffbeb;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: var(--font-body);
+  color: #1c1917;
+  overflow-x: hidden;
+}
+
+main {
+  display: block;
+  width: 100%;
+}
+
+/* ── Horizontal scroll track ── */
+#horizontal-track {
+  display: flex;
+  flex-direction: row;
+  height: 100vh;
+  will-change: transform;
+}
+
+#horizontal-track > .section {
+  width: 100vw;
+  min-height: unset;
+  height: 100vh;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* ── Canvas overlay ── */
+#bee-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* ── Section base ── */
+.section {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* ── Hex clip path for project cells ── */
+.hex-clip {
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+}
+
+/* ── Flower sway animation ── */
+@keyframes sway {
+  0%, 100% { transform: rotate(-4deg) translateX(0); }
+  50%       { transform: rotate( 4deg) translateX(2px); }
+}
+
+.flower { animation: sway var(--sway-dur, 3s) ease-in-out infinite; }
+
+/* ── Pollen drift ── */
+@keyframes drift {
+  0%   { transform: translateY(0)   translateX(0)   opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 0.6; }
+  100% { transform: translateY(-80px) translateX(20px) opacity: 0; }
+}
+
+/* ── Honey drip ── */
+@keyframes drip {
+  0%   { height: 0;    opacity: 0; }
+  20%  { opacity: 1; }
+  100% { height: 40px; opacity: 0.8; }
+}
+
+.honey-drip {
+  animation: drip 0.8s ease-in forwards;
+}
+
+/* ── Sticky header (visible after contact section) ── */
+#site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  transform: translateY(-100%);
+  transition: transform 0.4s ease;
+  background: rgba(255,251,235,0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #fcd34d;
+}
+
+#site-header.visible { transform: translateY(0); }
+
+/* ── Contact section ── */
+#contact {
+  background: #ffffff;
+  color: #1c1917;
+}
+
+/* ── Scroll indicator ── */
+@keyframes bounce-scroll {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(8px); }
+}
+.scroll-indicator { animation: bounce-scroll 1.5s ease-in-out infinite; }
+
+/* ── Loading screen ───────────────────────────────────────────────────────── */
+#loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #1a0800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  transition: opacity 0.7s ease, visibility 0.7s;
+}
+
+#loading-screen.ldr-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Honeycomb cluster — 7 pointy-top hexagons (1 centre + 6 surrounding)
+   W=80px H=92px   row-step-y = 0.75 × H = 69px   col-step-x = W/2 = 40px  */
+.ldr-cluster {
+  position: relative;
+  width: 240px;
+  height: 230px;
+}
+
+.ldr-hex {
+  position: absolute;
+  width: 80px;
+  height: 92px;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  background: #3d1800;
+  overflow: hidden;
+  transform: scale(0.96); /* thin dark gap = honeycomb walls */
+  transform-origin: center center;
+}
+
+/* Honey fill animates up from the bottom */
+.ldr-hex::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, #92400e 0%, #f59e0b 55%, #fde68a 100%);
+  transform: translateY(101%);
+  animation: ldr-rise 0.75s cubic-bezier(.22,.61,.36,1) var(--d, 0s) forwards;
+}
+
+/* After filling, a gentle honey shimmer */
+.ldr-hex::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, transparent 60%);
+  opacity: 0;
+  animation: ldr-shine 0.4s ease-out calc(var(--d, 0s) + 0.75s) forwards;
+  z-index: 1;
+}
+
+/* Hex positions within the cluster */
+.ldr-hex:nth-child(1) { left:  80px; top:  69px; } /* centre      */
+.ldr-hex:nth-child(2) { left: 160px; top:  69px; } /* right       */
+.ldr-hex:nth-child(3) { left: 120px; top:   0px; } /* upper-right */
+.ldr-hex:nth-child(4) { left:  40px; top:   0px; } /* upper-left  */
+.ldr-hex:nth-child(5) { left:   0px; top:  69px; } /* left        */
+.ldr-hex:nth-child(6) { left:  40px; top: 138px; } /* lower-left  */
+.ldr-hex:nth-child(7) { left: 120px; top: 138px; } /* lower-right */
+
+@keyframes ldr-rise  { to { transform: translateY(0); } }
+@keyframes ldr-shine { to { opacity: 1; } }
+
+/* Loading text */
+.ldr-text {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  color: #fde68a;
+  opacity: 0;
+  animation: ldr-text-in 0.6s ease-out 0.3s forwards,
+             ldr-pulse 2s ease-in-out 0.9s infinite;
+}
+
+@keyframes ldr-text-in { to { opacity: 0.8; } }
+@keyframes ldr-pulse {
+  0%, 100% { opacity: 0.5; }
+  50%       { opacity: 0.9; }
+}

@@ -1,0 +1,140 @@
+import gsap from 'gsap'
+import ScrollTrigger from 'gsap/ScrollTrigger'
+
+gsap.registerPlugin(ScrollTrigger)
+
+// ── Your projects data ───────────────────────────────────────────────────────
+const PROJECTS = [
+  {
+    title: 'Project Alpha',
+    description: 'A description of your first project and what makes it special.',
+    tags: ['React', 'Node.js'],
+    url: '#',
+    color: '#f59e0b',
+  },
+  {
+    title: 'Project Beta',
+    description: 'Second project — what problem does it solve?',
+    tags: ['Three.js', 'WebGL'],
+    url: '#',
+    color: '#10b981',
+  },
+  {
+    title: 'Project Gamma',
+    description: 'Third project — highlight your best work here.',
+    tags: ['Python', 'ML'],
+    url: '#',
+    color: '#8b5cf6',
+  },
+  {
+    title: 'Project Delta',
+    description: 'A full-stack application with an interesting challenge.',
+    tags: ['Vue', 'PostgreSQL'],
+    url: '#',
+    color: '#f43f5e',
+  },
+  {
+    title: 'Project Epsilon',
+    description: 'Open-source contribution or side project you\'re proud of.',
+    tags: ['Rust', 'WASM'],
+    url: '#',
+    color: '#06b6d4',
+  },
+  {
+    title: 'Project Zeta',
+    description: 'Experimental or creative project showcasing range.',
+    tags: ['p5.js', 'Audio'],
+    url: '#',
+    color: '#ec4899',
+  },
+  {
+    title: 'More Soon',
+    description: 'Always building. Check back or find me on GitHub.',
+    tags: [],
+    url: '#',
+    color: '#d97706',
+  },
+]
+
+export function initProjects(hScrollTween) {
+  buildProjectCards()
+  animateIn(hScrollTween)
+  buildWaxDrips()
+}
+
+// ── Build DOM cards ──────────────────────────────────────────────────────────
+function buildProjectCards() {
+  const grid = document.getElementById('projects-grid')
+
+  PROJECTS.forEach((proj, i) => {
+    const card = document.createElement('a')
+    card.href   = proj.url
+    card.target = '_blank'
+    card.rel    = 'noopener noreferrer'
+    card.role   = 'listitem'
+    card.className = 'project-card group relative cursor-pointer select-none'
+    card.dataset.index = i
+    card.style.cssText = 'text-decoration:none; opacity:0;'
+
+    card.innerHTML = `
+      <div class="hex-clip w-44 h-48 md:w-52 md:h-56 flex flex-col items-center justify-center p-6 transition-all duration-300
+                  bg-gradient-to-br from-honey-light/80 to-comb/70 backdrop-blur-sm
+                  group-hover:shadow-2xl group-hover:scale-105"
+           style="background: linear-gradient(135deg, ${proj.color}22, ${proj.color}55);">
+        <div class="w-10 h-10 rounded-full mb-3 flex items-center justify-center text-white text-lg font-bold"
+             style="background:${proj.color}">${proj.title[0]}</div>
+        <h3 class="font-display font-bold text-stone-800 text-center text-sm leading-tight mb-2">${proj.title}</h3>
+        <p class="text-stone-500 text-xs text-center leading-snug line-clamp-2">${proj.description}</p>
+        <div class="flex flex-wrap gap-1 mt-3 justify-center">
+          ${proj.tags.map(t => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-white/60 text-stone-500 font-medium">${t}</span>`).join('')}
+        </div>
+      </div>
+      <!-- Glow ring on hover -->
+      <div class="hex-clip absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+           style="background: radial-gradient(circle at center, ${proj.color}40, transparent 70%);"></div>
+    `
+
+
+    grid.appendChild(card)
+  })
+}
+
+// ── Scroll-triggered entrance ────────────────────────────────────────────────
+function animateIn(hScrollTween) {
+  const cards = document.querySelectorAll('.project-card')
+  gsap.set(cards, { opacity: 0, y: 40 })
+
+  ScrollTrigger.create({
+    trigger: '#projects',
+    containerAnimation: hScrollTween,
+    start: 'left 80%',
+    onEnter() {
+      gsap.to(cards, {
+        opacity: 1,
+        y: 0,
+        duration: 0.7,
+        stagger: 0.08,
+        ease: 'back.out(1.3)',
+      })
+    },
+    once: true,
+  })
+}
+
+// ── Decorative wax drips at top of section ───────────────────────────────────
+function buildWaxDrips() {
+  const container = document.getElementById('wax-drips')
+  for (let i = 0; i < 8; i++) {
+    const drip = document.createElement('div')
+    const h    = 30 + Math.random() * 50
+    drip.style.cssText = `
+      width:${14 + Math.random() * 10}px;
+      height:${h}px;
+      background: linear-gradient(to bottom, #d97706, #fbbf24);
+      border-radius:0 0 50% 50%;
+      opacity:0.7;
+      margin-top:-2px;
+    `
+    container.appendChild(drip)
+  }
+}
